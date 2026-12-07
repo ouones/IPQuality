@@ -81,6 +81,7 @@ declare mode_json=0
 declare mode_menu=0
 declare mode_output=0
 declare mode_privacy=0
+declare dnsbl_jobs=50
 declare ipjson
 declare ibar=0
 declare bar_pid
@@ -98,7 +99,7 @@ shelp_lines=(
 "IP QUALITY CHECK SCRIPT IP质量体检脚本"
 "Interactive Interface:  bash <(curl -sL https://IP.Check.Place) -EM"
 "交互界面：              bash <(curl -sL https://IP.Check.Place) -M"
-"Parameters 参数运行: bash <(curl -sL https://IP.Check.Place) [-4] [-6] [-f] [-h] [-i iface] [-j] [-l language] [-n] [-o outputpath] [-p] [-x proxy] [-y] [-E] [-M]"
+"Parameters 参数运行: bash <(curl -sL https://IP.Check.Place) [-4] [-6] [-f] [-h] [-i iface] [-j] [-l language] [-n] [-o outputpath] [-p] [-s] [-x proxy] [-y] [-E] [-M]"
 "            -4                             Test IPv4                                  测试IPv4"
 "            -6                             Test IPv6                                  测试IPv6"
 "            -f                             Show full IP on reports                    报告展示完整IP地址"
@@ -112,6 +113,7 @@ shelp_lines=(
 "               /path/to/file.json          Output JSON result to file                 输出JSON结果至文件"
 "               /path/to/file.anyother      Output plain text report to file           输出纯文本报告至文件"
 "            -p                             Privacy mode - no generate report link     隐私模式：不生成报告链接"
+"            -s                             Low concurrency mode (32 DNSBL jobs)       低并发模式（黑名单检测并发降至32）"
 "            -x http://usr:pwd@proxyurl:p   Specify http proxy                         指定http代理"
 "               https://usr:pwd@proxyurl:p  Specify https proxy                        指定https代理"
 "               socks5://usr:pwd@proxyurl:p Specify socks5 proxy                       指定socks5代理"
@@ -1791,7 +1793,7 @@ local temp_info="$Font_Cyan$Font_B${sinfo[dnsbl]} $Font_Suffix"
 show_progress_bar "$temp_info" $((40-1-${sinfo[ldnsbl]}))&
 bar_pid="$!"&&disown "$bar_pid"
 trap "kill_progress_bar" RETURN
-local num_array=($(check_dnsbl_parallel "$IP" 50))
+local num_array=($(check_dnsbl_parallel "$IP" "${2:-$dnsbl_jobs}"))
 smail[t]=${num_array[0]:-0}
 smail[c]=${num_array[1]:-0}
 smail[m]=${num_array[2]:-0}
@@ -2144,7 +2146,7 @@ echo -ne "\r$Font_I${stail[stoday]}${stail[today]}${stail[stotal]}${stail[total]
 echo -e ""
 }
 get_opts(){
-while getopts "i:l:o:x:fhjnpyEM46" opt;do
+while getopts "i:l:o:x:fhjnpsyEM46" opt;do
 case $opt in
 4)if
 [[ IPV4check -ne 0 ]]
@@ -2197,6 +2199,8 @@ break
 }
 ;;
 p)mode_privacy=1
+;;
+s)dnsbl_jobs=32
 ;;
 x)xproxy="$OPTARG"
 usePROXY=" -x $xproxy"
@@ -2554,7 +2558,7 @@ MediaUnlockTest_PrimeVideo_Region $2
 MediaUnlockTest_Reddit $2
 OpenAITest $2
 check_mail
-[[ $2 -eq 4 ]]&&check_dnsbl "$IP" 50
+[[ $2 -eq 4 ]]&&check_dnsbl "$IP" "$dnsbl_jobs"
 echo -ne "$Font_LineClear" 1>&2
 if [ $2 -eq 4 ]||[[ $IPV4work -eq 0 || $IPV4check -eq 0 ]];then
 for ((i=0; i<ADLines; i++));do

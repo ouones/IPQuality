@@ -49,69 +49,74 @@ docker run --rm --net=host -it xykt/check -EI & docker rmi xykt/check > NUL 2>&1
 
 ##### English version of dual-stack test (Either):
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -E
-bash <(curl -Ls https://IP.Check.Place) -l en
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -E
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -l en
 ````
 
 ##### IPv4 only test:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -E4
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -E4
 ````
 
 ##### IPv6 only test:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -E6
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -E6
 ````
 
 ##### Specify network interface:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -E -i eth0
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -E -i eth0
 ````
 
 ##### Specify proxy server:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -E -x http://username:password@proxyserver:port
-bash <(curl -Ls https://IP.Check.Place) -E -x https://username:password@proxyserver:port
-bash <(curl -Ls https://IP.Check.Place) -E -x socks5://username:password@socksproxy:port
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -E -x http://username:password@proxyserver:port
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -E -x https://username:password@proxyserver:port
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -E -x socks5://username:password@socksproxy:port
 ````
 
 ##### Skip checking OS and dependencies:
 
 ```bash
-bash <(curl -Ls https://IP.Check.Place) -En
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -En
 ```
 
 ##### Auto-install dependencies:
 
 ```bash
-bash <(curl -Ls https://IP.Check.Place) -Ey
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -Ey
 ```
 
 ##### Show full IP on report:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -Ef
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -Ef
 ````
 
 ##### JSON output ([Example Output](https://github.com/xykt/IPQuality/blob/main/res/output.json))：
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -Ej
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -Ej
 ````
 
 ##### Output report to file in ANSI/JSON/Text format:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -o /path/to/file.ansi
-bash <(curl -Ls https://IP.Check.Place) -o /path/to/file.json
-bash <(curl -Ls https://IP.Check.Place) -o /path/to/file.txtoranyother
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -o /path/to/file.ansi
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -o /path/to/file.json
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -o /path/to/file.txtoranyother
 ````
 
 ##### Basic information multi-language support:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -l jp|es|de|fr|ru|pt
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -l jp|es|de|fr|ru|pt
 ````
 
 ##### Privacy mode - Disable online report link:
 ````bash
-bash <(curl -Ls https://IP.Check.Place) -Ep
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -Ep
+````
+
+##### Low concurrency mode - Reduce DNSBL check concurrency from 50 to 32:
+````bash
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -Es
 ````
 
 ##### Docker (supports runtime arguments; insert them before the ```&```):
