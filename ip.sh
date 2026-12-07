@@ -1759,9 +1759,45 @@ check_email_service $service
 kill_progress_bar
 done
 }
+calc_dnsbl_jobs(){
+local jobs=${1:-$dnsbl_jobs}
+local min_avail="" dir max cur avail sub p
+if [[ -r /proc/self/cgroup ]];then
+while IFS=: read -r _ sub p;do
+if [[ -z $sub ]];then
+dir="/sys/fs/cgroup${p%/}"
+elif [[ ,$sub, == *,pids,* ]];then
+dir="/sys/fs/cgroup/pids${p%/}"
+else
+continue
+fi
+while :;do
+if [[ -r "$dir/pids.max" && -r "$dir/pids.current" ]];then
+read -r max < "$dir/pids.max"
+read -r cur < "$dir/pids.current"
+if [[ $max =~ ^[0-9]+$ && $cur =~ ^[0-9]+$ ]];then
+avail=$((max-cur))
+((avail<0))&&avail=0
+if [[ -z $min_avail || $avail -lt $min_avail ]];then
+min_avail=$avail
+fi
+fi
+fi
+[[ $dir == "/sys/fs/cgroup" || $dir == "/sys/fs/cgroup/pids" || $dir != */* ]]&&break
+dir=${dir%/*}
+done
+done < /proc/self/cgroup
+fi
+if [[ -n $min_avail ]];then
+local safe_jobs=$(((min_avail-10)/5))
+((safe_jobs<1))&&safe_jobs=1
+((jobs>safe_jobs))&&jobs=$safe_jobs
+fi
+echo "$jobs"
+}
 check_dnsbl_parallel(){
 ip_to_check=$1
-parallel_jobs=$2
+parallel_jobs=$(calc_dnsbl_jobs "$2")
 smail[t]=0
 smail[c]=0
 smail[m]=0
@@ -1771,7 +1807,7 @@ local total=0
 local clean=0
 local blacklisted=0
 local other=0
-curl $CurlARG -sL "${rawgithub}main/ref/dnsbl.list"|sort -u|xargs -P "$parallel_jobs" -I {} bash -c "result=\$(dig +short \"$reversed_ip.{}\" A); if [[ -z \"\$result\" ]]; then echo 'Clean'; elif [[ \"\$result\" =~ ^127\.255\.255\. ]]; then echo 'Clean'; elif [[ \"\$result\" == '127.0.0.2' ]]; then echo 'Blacklisted'; else echo 'Other'; fi"|{
+curl $CurlARG -sL "${rawgithub}main/ref/dnsbl.list"|sort -u|xargs -P "$parallel_jobs" -I {} bash -c "if ! result=\$(dig +short +time=2 +tries=1 \"$reversed_ip.{}\" A 2>/dev/null); then exit 0; fi; if [[ -z \"\$result\" ]]; then echo 'Clean'; elif [[ \"\$result\" =~ ^127\.255\.255\. ]]; then echo 'Clean'; elif [[ \"\$result\" == '127.0.0.2' ]]; then echo 'Blacklisted'; else echo 'Other'; fi"|{
 while IFS= read -r line;do
 ((total++))
 case "$line" in
