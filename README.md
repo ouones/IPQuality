@@ -117,11 +117,6 @@ bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -
 bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -p
 ````
 
-##### 低并发模式——将黑名单检测并发数由 50 降至 32：
-````bash
-bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -s
-````
-
 ##### Docker（支持运行参数，须在```&```前插入）：
 - Linux
 ````bash

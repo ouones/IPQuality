@@ -114,11 +114,6 @@ bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -
 bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -Ep
 ````
 
-##### Low concurrency mode - Reduce DNSBL check concurrency from 50 to 32:
-````bash
-bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -Es
-````
-
 ##### Docker (supports runtime arguments; insert them before the ```&```):
 - Linux
 ````bash
