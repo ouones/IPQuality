@@ -4,7 +4,7 @@
 <a href="/LICENSE"><img src="https://img.shields.io/badge/License-AGPL%20v3-blue.svg" alt="license" /></a>  
 </p>
 
-## IP质量体检脚本  -  [IP Quality Check Script (EN)](https://github.com/xykt/IPQuality/blob/main/README_EN.md)
+## IP质量体检脚本  -  [IP Quality Check Script (EN)](https://github.com/ouones/IPQuality/blob/main/README_EN.md)
 
 **支持OS/Platform：Ubuntu | Debian | Linux Mint | Fedora | Red Hat Enterprise Linux (RHEL) | CentOS | Arch Linux | Manjaro | Alpine Linux | AlmaLinux | Rocky Linux | macOS | Anolis OS | Alibaba Cloud Linux | SUSE Linux | openSUSE | Void Linux | Windows (via Docker)**
 
@@ -29,7 +29,7 @@
 
 ##### Bash：
 ````bash
-bash <(curl -Ls https://Check.Place) -I
+bash <(curl -Ls https://raw.githubusercontent.com/ouones/IPQuality/main/ip.sh) -M
 ````
 
 ##### Docker：
