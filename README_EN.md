@@ -14,7 +14,7 @@
 - Six modules: Basic Information, IP Type, Risk Score, Risk Factors, Streaming Media Unlocking, and Post Office Check
 - Basic data sourced from the *Maxmind* database
 - Risk information integrated from multiple databases: *AbuseIPDB / DB-IP / IP2Location / ipapi / IPinfo / ipregistry / IPWHOIS / Scamalytics*
-- Streaming and AI service providers' unlocking and type detection: *TikTok / Disney+ / Netflix / Youtube / AmazonPrimeVideo / Reddit / ChatGPT*
+- Streaming and AI service providers' unlocking and type detection: *TikTok / Disney+ / Netflix / Youtube / AmazonPrimeVideo / Reddit (with login-required status) / ChatGPT*
 - Connectivity tests for multiple email providers: *Gmail / Outlook / Yahoo / Apple / QQ / Mail.ru / AOL / GMX / Mail.com / 163 / Sohu / Sina*
 - Over 400 IP address blacklist database checks
 
@@ -126,6 +126,8 @@ docker run --rm --net=host -it xykt/ipquality -E & docker rmi xykt/ipquality > N
 ````
 
 ## Script Updates
+
+2026/12/08 21:30 Optimize Reddit unlock detection using the main site probe with a yellow "Login" intermediate state, fixing false 403 blocks, empty region brackets, and IPv6 resolution under proxy
 
 2026/01/24 12:40 Replace Spotify detection with Reddit detection
 

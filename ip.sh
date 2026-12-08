@@ -31,9 +31,6 @@ Back_Cyan="\033[46m"
 Back_White="\033[47m"
 Font_Suffix="\033[0m"
 Font_LineClear="\033[2K"
-Font_LineUp="\033[1A"
-declare ADLines
-declare -A aad
 declare IP=""
 declare IPhide
 declare fullIP=0
@@ -220,6 +217,7 @@ smedia[noprem]="$Back_Red$Font_White NoPrem. $Font_Suffix"
 smedia[org]="$Back_Yellow$Font_White NF.Only $Font_Suffix"
 smedia[web]="$Back_Yellow$Font_White WebOnly $Font_Suffix"
 smedia[app]="$Back_Yellow$Font_White APPOnly $Font_Suffix"
+smedia[login]=" $Back_Yellow$Font_White Login $Font_Suffix "
 smedia[idc]="  $Back_Yellow$Font_White IDC $Font_Suffix  "
 smedia[native]="$Back_Green$Font_White Native $Font_Suffix "
 smedia[dns]="$Back_Yellow$Font_White ViaDNS $Font_Suffix "
@@ -345,6 +343,7 @@ smedia[noprem]="$Back_Red$Font_White 禁会员 $Font_Suffix "
 smedia[org]="$Back_Yellow$Font_White 仅自制 $Font_Suffix "
 smedia[web]="$Back_Yellow$Font_White 仅网页 $Font_Suffix "
 smedia[app]=" $Back_Yellow$Font_White 仅APP $Font_Suffix "
+smedia[login]="$Back_Yellow$Font_White 需登录 $Font_Suffix "
 smedia[idc]=" $Back_Yellow$Font_White 机房 $Font_Suffix  "
 smedia[native]=" $Back_Green$Font_White 原生 $Font_Suffix  "
 smedia[dns]="  $Back_Yellow$Font_White DNS $Font_Suffix  "
@@ -1571,12 +1570,13 @@ local checkunlockurl="reddit.com"
 local result1=$(Check_DNS_1 $checkunlockurl)
 local result2=$(Check_DNS_2 $checkunlockurl)
 local resultunlocktype=$(Get_Unlock_Type $result1 $result2)
-local resp http_code html region
+local resp http_code html region login_code
 local resolve_opt=""
-if [ "$1" = "6" ];then
+local reddit_ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+if [ "$1" = "6" ]&&[ -z "$usePROXY" ];then
 local dual_ipv6
-dual_ipv6=$(dig AAAA reddit.com +short|head -n 1)
-[[ -z $dual_ipv6 ]]&&dual_ipv6=$(dig AAAA dualstack.reddit.map.fastly.net +short|head -n 1)
+dual_ipv6=$(dig AAAA www.reddit.com +short|grep -m1 ':')
+[[ -z $dual_ipv6 ]]&&dual_ipv6=$(dig AAAA dualstack.reddit.map.fastly.net +short|grep -m1 ':')
 if [ -n "$dual_ipv6" ];then
 resolve_opt="--resolve www.reddit.com:443:[$dual_ipv6]"
 else
@@ -1586,28 +1586,43 @@ reddit[utype]="${smedia[nodata]}"
 return
 fi
 fi
-resp=$(curl $useNIC $usePROXY -$1 -fsL --http2 --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36" -H 'Accept: */*' -H 'Accept-Language: zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7' -H 'Accept-Encoding: gzip, deflate, br, zstd' -H 'Referer: https://www.reddit.com/' -H 'Origin: https://www.reddit.com' -H 'Sec-CH-UA: "Google Chrome";v="136", "Chromium";v="136", "Not.A/Brand";v="99"' -H 'Sec-CH-UA-Mobile: ?0' -H 'Sec-CH-UA-Platform: "Windows"' -H 'Sec-Fetch-Dest: empty' -H 'Sec-Fetch-Mode: cors' -H 'Sec-Fetch-Site: same-origin' -H 'Priority: u=1, i' -H 'Connection: keep-alive' --compressed --max-time 10 $resolve_opt --write-out '\n%{http_code}' "https://www.reddit.com/svc/shreddit/reddit-chat")
+resp=$(curl $useNIC $usePROXY -$1 -sL --http2 --user-agent "$reddit_ua" -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' -H 'Accept-Language: en-US,en;q=0.9' --compressed --max-time 10 $resolve_opt --write-out '\n%{http_code}' "https://www.reddit.com/" 2>/dev/null)
 http_code=$(printf '%s' "$resp"|tail -n 1|tr -d '\r')
 html=$(printf '%s' "$resp"|sed '$d')
-if [ "$http_code" = "200" ];then
-region=$(grep -oE 'country="[^"]+"' <<<"$html"|sed -n 's/^country="\([^"]*\)"$/\1/p'|grep -m1 .)
-fi
 case "$http_code" in
-000)reddit[ustatus]="${smedia[bad]}"
-reddit[uregion]="${smedia[nodata]}"
-reddit[utype]="${smedia[nodata]}"
-;;
-403)reddit[ustatus]="${smedia[no]}"
-reddit[uregion]="${smedia[nodata]}"
-reddit[utype]="${smedia[nodata]}"
-;;
-200)reddit[ustatus]="${smedia[yes]}"
+200)
+region=$(grep -oE 'country="[^"]+"' <<<"$html"|sed -n 's/^country="\([^"]*\)"$/\1/p'|grep -m1 .)
+reddit[ustatus]="${smedia[yes]}"
+if [ -n "$region" ];then
 reddit[uregion]="  [$region]   "
+else
+reddit[uregion]="${smedia[nodata]}"
+fi
 reddit[utype]="$resultunlocktype"
 ;;
-*)reddit[ustatus]="${smedia[bad]}"
+403)
+if grep -qi "To continue, log in" <<<"$html";then
+login_code=$(curl $useNIC $usePROXY -$1 -sL --http2 --user-agent "$reddit_ua" --compressed --max-time 10 $resolve_opt -o /dev/null --write-out '%{http_code}' "https://www.reddit.com/login/" 2>/dev/null)
+if [ "$login_code" = "200" ];then
+reddit[ustatus]="${smedia[login]}"
+reddit[uregion]="${smedia[nodata]}"
+reddit[utype]="$resultunlocktype"
+else
+reddit[ustatus]="${smedia[no]}"
 reddit[uregion]="${smedia[nodata]}"
 reddit[utype]="${smedia[nodata]}"
+fi
+else
+reddit[ustatus]="${smedia[no]}"
+reddit[uregion]="${smedia[nodata]}"
+reddit[utype]="${smedia[nodata]}"
+fi
+;;
+*)
+reddit[ustatus]="${smedia[bad]}"
+reddit[uregion]="${smedia[nodata]}"
+reddit[utype]="${smedia[nodata]}"
+;;
 esac
 }
 function OpenAITest(){
@@ -2268,73 +2283,6 @@ show_help(){
 echo -ne "\r$shelp\n"
 exit 0
 }
-show_ad(){
-RANDOM=$(date +%s)
-local -a ads=()
-local i=1
-while :;do
-local content
-content=$(curl -fsL --max-time 5 "${rawgithub}main/ref/ad$i.ans")||break
-ads+=("$content")
-((i++))
-done
-ADLines=0
-local adCount=${#ads[@]}
-[[ $adCount -eq 0 ]]&&return
-local -a indices=()
-for ((i=1; i<=adCount; i++));do indices+=("$i");done
-for ((i=adCount-1; i>0; i--));do
-local j=$((RANDOM%(i+1)))
-local tmp=${indices[i]}
-indices[i]=${indices[j]}
-indices[j]=$tmp
-done
-local -a aad
-aad[0]=$(curl -sL --max-time 5 "${rawgithub}main/ref/sponsor.ans")
-for ((i=0; i<adCount; i++));do
-aad[${indices[i]}]="${ads[i]}"
-done
-local rows cols
-if ! read rows cols < <(stty size 2>/dev/null);then cols=0;fi
-print_pair(){
-local left="$1" right="$2"
-local -a L R
-mapfile -t L <<<"$left"
-mapfile -t R <<<"$right"
-local i
-for ((i=0; i<12; i++));do
-printf "%-72s$Font_Suffix     %-72s\n" "${L[i]}" "${R[i]}" 1>&2
-done
-ADLines=$((ADLines+12))
-}
-print_block(){
-echo "$1" 1>&2
-ADLines=$((ADLines+12))
-}
-if [[ $cols -ge 150 ]];then
-if ((adCount==0));then
-print_block "${aad[0]}"
-elif ((adCount%2==1));then
-print_pair "${aad[0]}" "${aad[1]}"
-local k
-for ((k=2; k<=adCount; k+=2));do
-print_pair "${aad[$k]}" "${aad[$((k+1))]}"
-done
-else
-print_block "${aad[0]}"
-local k
-for ((k=1; k<=adCount; k+=2));do
-print_pair "${aad[$k]}" "${aad[$((k+1))]}"
-done
-fi
-else
-echo "${aad[0]}" 1>&2
-for ((i=1; i<=adCount; i++));do
-echo "${aad[$i]}" 1>&2
-done
-ADLines=$(((adCount+1)*12))
-fi
-}
 read_ref(){
 Media_Cookie=$(curl $CurlARG -sL --retry 3 --max-time 10 "${rawgithub}main/ref/cookies.txt")
 IATA_Database="${rawgithub}main/ref/iata-icao.csv"
@@ -2592,12 +2540,6 @@ OpenAITest $2
 check_mail
 [[ $2 -eq 4 ]]&&check_dnsbl "$IP" 50
 echo -ne "$Font_LineClear" 1>&2
-if [ $2 -eq 4 ]||[[ $IPV4work -eq 0 || $IPV4check -eq 0 ]];then
-for ((i=0; i<ADLines; i++));do
-echo -ne "$Font_LineUp" 1>&2
-echo -ne "$Font_LineClear" 1>&2
-done
-fi
 if [[ $mode_lite -eq 0 ]];then
 local ip_report=$(show_head
 show_basic
@@ -2650,6 +2592,5 @@ echo -ne "\r$Font_B$Font_Red${swarn[$ERRORcode]}$Font_Suffix\n"
 exit $ERRORcode
 fi
 clear
-show_ad
 [[ $IPV4work -ne 0 && $IPV4check -ne 0 ]]&&check_IP "$IPV4" 4
 [[ $IPV6work -ne 0 && $IPV6check -ne 0 ]]&&check_IP "$IPV6" 6
